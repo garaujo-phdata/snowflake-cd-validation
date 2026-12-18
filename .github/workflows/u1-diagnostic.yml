@@ -1,0 +1,54 @@
+# U1 read-only diagnostic. NOT RUN and NOT part of any generated project. Proposed for the laboratory repository
+# only after separate owner authorization (see RESULT-PHASE3-SECURITY-011.md section 8). It changes nothing:
+# GET requests with GITHUB_TOKEN. No Environment is attached, no OIDC (no id-token), no secrets, no Snowflake.
+#
+# Registered and run by ONE push of a throwaway branch: the workflow file exists only on that branch, so the default
+# branch and the repository's existing workflows are not touched, and no dispatch or merge is needed. The existing
+# CI does not run on pushes to other branches (to be confirmed read-only before the push).
+name: u1-diagnostic-temporary
+on:
+  push:
+    branches: [u1-diagnostic-tmp]
+permissions: {}
+env:
+  ENVIRONMENTS: snowflake-demo snowflake-demo-cleanup
+jobs:
+  contents-read-only:
+    # what the generated `controls` job held before R4
+    if: github.ref == 'refs/heads/u1-diagnostic-tmp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Diagnose
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          args=()
+          for e in $ENVIRONMENTS; do args+=(--env "$e"); done
+          python3 u1-diagnostic/u1_diagnostic.py --repo "$REPO" "${args[@]}"
+  contents-and-actions-read:
+    # what the generated `controls` job holds after R4
+    if: github.ref == 'refs/heads/u1-diagnostic-tmp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Diagnose
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          args=()
+          for e in $ENVIRONMENTS; do args+=(--env "$e"); done
+          python3 u1-diagnostic/u1_diagnostic.py --repo "$REPO" "${args[@]}"
